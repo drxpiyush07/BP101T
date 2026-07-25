@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cell & Tissue — Animated Story</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#060911;
+    --bg2:#0c121e;
+    --panel:#0f1626;
+    --membrane:#35d9c0;
+    --membrane-dim:rgba(53,217,192,.18);
+    --nucleus:#ffb454;
+    --mito:#ff6b6b;
+    --er:#7c9eff;
+    --golgi:#c792ea;
+    --ribosome:#e8edf2;
+    --text:#eaf0f6;
+    --muted:#8a97a8;
+    --line:#1c2536;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:radial-gradient(ellipse at 50% 0%, #0d1a22 0%, var(--bg) 55%, #030507 100%);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:18px;
+  }
+  .player{
+    width:100%;
+    max-width:920px;
+    background:var(--panel);
+    border-radius:18px;
+    overflow:hidden;
+    border:1px solid var(--line);
+    box-shadow:0 30px 80px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(53,217,192,.04);
+  }
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 20px;
+    border-bottom:1px solid var(--line);
+  }
+  .topbar .brand{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    letter-spacing:.03em;
+    color:var(--membrane);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .brand .dot{width:7px;height:7px;border-radius:50%;background:var(--membrane);box-shadow:0 0 10px var(--membrane);}
+  .dots{display:flex;gap:6px;}
+  .dots span{width:6px;height:6px;border-radius:50%;background:var(--line);transition:.3s;}
+  .dots span.on{background:var(--membrane);box-shadow:0 0 8px var(--membrane);}
+  .dots span.done{background:#3a4558;}
+
+  .stage-wrap{
+    position:relative;
+    width:100%;
+    aspect-ratio:16/9;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(53,217,192,.05), transparent 55%),
+      radial-gradient(circle at 80% 80%, rgba(199,146,234,.05), transparent 50%),
+      #070b13;
+    overflow:hidden;
+  }
+  .stage{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    padding:20px;
+  }
+  .stage svg{width:100%;height:100%;max-height:100%;}
+
+  .scene-title{
+    position:absolute;
+    top:18px; left:24px;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:clamp(15px,2.6vw,22px);
+    font-weight:600;
+    color:var(--text);
+    opacity:0;
+    animation:riseIn .7s ease forwards;
+    text-shadow:0 0 20px rgba(0,0,0,.6);
+  }
+  .scene-eyebrow{
+    position:absolute;
+    top:18px; right:24px;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    opacity:0;
+    animation:riseIn .7s ease forwards;
+  }
+  @keyframes riseIn{from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:translateY(0);}}
+
+  .caption-bar{
+    position:absolute;
+    left:0; right:0; bottom:0;
+    padding:16px 22px 14px;
+    background:linear-gradient(0deg, rgba(3,5,9,.92) 30%, rgba(3,5,9,.0));
+    min-height:64px;
+    display:flex; align-items:flex-end;
+  }
+  .caption-text{
+    font-size:clamp(13px,2.1vw,16px);
+    line-height:1.5;
+    color:#f2f5f8;
+    max-width:92%;
+  }
+  .caption-text .hl{color:var(--membrane);}
+
+  .start-overlay{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px;
+    background:radial-gradient(circle at 50% 40%, rgba(53,217,192,.08), transparent 60%), #070b13;
+    z-index:5;
+    text-align:center;
+    padding:20px;
+  }
+  .start-overlay h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:clamp(20px,4vw,30px);
+    margin:0;
+    font-weight:700;
+  }
+  .start-overlay p{color:var(--muted); margin:0 0 6px; font-size:13px; max-width:420px;}
+  .play-btn{
+    width:76px; height:76px; border-radius:50%;
+    background:var(--membrane);
+    border:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 0 0 rgba(53,217,192,.5);
+    animation:pulseRing 2.2s ease-out infinite;
+    transition:transform .2s;
+  }
+  .play-btn:hover{transform:scale(1.06);}
+  .play-btn svg{width:26px; height:26px; margin-left:4px;}
+  @keyframes pulseRing{
+    0%{box-shadow:0 0 0 0 rgba(53,217,192,.45);}
+    70%{box-shadow:0 0 0 22px rgba(53,217,192,0);}
+    100%{box-shadow:0 0 0 0 rgba(53,217,192,0);}
+  }
+
+  .controls{
+    display:flex; align-items:center; gap:14px;
+    padding:14px 20px;
+  }
+  .ctrl-btn{
+    background:none; border:1px solid var(--line); color:var(--text);
+    width:38px; height:38px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition:.2s;
+  }
+  .ctrl-btn:hover{border-color:var(--membrane); color:var(--membrane);}
+  .ctrl-btn svg{width:16px; height:16px;}
+  .ctrl-btn.big{width:44px;height:44px;background:var(--membrane); border:none;}
+  .ctrl-btn.big svg{fill:#03110e;}
+  .ctrl-btn.big:hover{filter:brightness(1.08);}
+
+  .progress-wrap{flex:1; display:flex; flex-direction:column; gap:6px;}
+  .progress-track{
+    height:4px; background:var(--line); border-radius:4px; overflow:hidden;
+  }
+  .progress-fill{
+    height:100%; width:0%; background:linear-gradient(90deg,var(--membrane),#7ee8d8);
+    transition:width .1s linear;
+  }
+  .progress-meta{
+    display:flex; justify-content:space-between;
+    font-size:11px; color:var(--muted);
+  }
+
+  /* --- generic anim helpers --- */
+  .fade{opacity:0; animation:fadeIn .8s ease forwards;}
+  @keyframes fadeIn{to{opacity:1;}}
+  .rise{opacity:0; transform:translateY(14px); animation:riseUp .8s ease forwards;}
+  @keyframes riseUp{to{opacity:1; transform:translateY(0);}}
+  .grow{transform:scale(0); animation:growIn .6s cubic-bezier(.2,1.4,.4,1) forwards;}
+  @keyframes growIn{to{transform:scale(1);}}
+  .pulse-loop{animation:pulseLoop 2.4s ease-in-out infinite;}
+  @keyframes pulseLoop{0%,100%{opacity:.75;} 50%{opacity:1;}}
+  .glow-pop{animation:glowPop 1.6s ease-in-out infinite;}
+  @keyframes glowPop{0%,100%{filter:drop-shadow(0 0 2px currentColor);} 50%{filter:drop-shadow(0 0 12px currentColor);}}
+
+  @media (max-width:520px){
+    .controls{gap:8px; padding:10px 12px;}
+    .topbar{padding:10px 14px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="player">
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span> BP101T · Unit 1 Story</div>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage"></div>
+    <div class="scene-title" id="sceneTitle"></div>
+    <div class="scene-eyebrow" id="sceneEyebrow"></div>
+    <div class="caption-bar"><div class="caption-text" id="captionText"></div></div>
+
+    <div class="start-overlay" id="startOverlay">
+      <h1>Cell &amp; Tissue — The Story</h1>
+      <p>Ek animated journey — atoms se lekar tissues tak, awaaz (narration) ke saath. Bas play dabao aur dekhte jao.</p>
+      <button class="play-btn" id="playBtn" aria-label="Play">
+        <svg viewBox="0 0 24 24" fill="#03110e"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="prevBtn" title="Previous">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 20 9 12l10-8v16zM5 5v14"/></svg>
+    </button>
+    <button class="ctrl-btn big" id="pauseBtn" title="Play/Pause">
+      <svg id="pauseIcon" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+    </button>
+    <button class="ctrl-btn" id="nextBtn" title="Next">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
+    </button>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-meta"><span id="sceneLabel">Scene 1 / 8</span><span id="sceneName">—</span></div>
+    </div>
+    <button class="ctrl-btn" id="muteBtn" title="Mute/Unmute narration">
+      <svg id="muteIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4V5zM19 5a10 10 0 0 1 0 14M16 8a5.5 5.5 0 0 1 0 8"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+/* ---------------- Scene Content ---------------- */
+const scenes = [
+{
+  key:"intro", eyebrow:"Prologue", title:"The Cell & Tissue Story",
+  narrate:"Welcome. This is the story of how your body is built, starting from a single cell, all the way up to a complete tissue. Let's zoom in and take a look.",
+  caption:"Aapke poore sharir ki kahani ek chhoti si cell se shuru hoti hai.",
+  dur:9000,
+  svg:`
+  <svg viewBox="0 0 800 450">
+    <defs>
+      <radialGradient id="glowIntro" cx="50%" cy="50%" r="60%">
+        <stop offset="0%" stop-color="#35d9c0" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#35d9c0" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <circle cx="400" cy="225" r="180" fill="url(#glowIntro)" class="fade"/>
+    <circle cx="400" cy="225" r="120" fill="none" stroke="#35d9c0" stroke-width="2.5" class="grow" style="animation-delay:.2s; transform-origin:400px 225px"/>
+    <circle cx="400" cy="225" r="46" fill="#ffb454" opacity="0.85" class="grow pulse-loop" style="animation-delay:.9s; transform-origin:400px 225px"/>
+    <text x="400" y="232" text-anchor="middle" font-family="Space Grotesk" font-size="15" fill="#03110e" font-weight="700" class="fade" style="animation-delay:1.4s">CELL</text>
+    <g class="fade" style="animation-delay:1.8s">
+      <circle cx="290" cy="150" r="10" fill="#ff6b6b"/>
+      <circle cx="510" cy="160" r="8" fill="#7c9eff"/>
+      <circle cx="300" cy="320" r="7" fill="#c792ea"/>
+      <circle cx="500" cy="310" r="9" fill="#ff6b6b"/>
+    </g>
+  </svg>`
+},
+{
+  key:"levels", eyebrow:"Foundation", title:"Levels of Structural Organization",
+  narrate:"Atoms combine to form molecules. Molecules build cells, the smallest living unit. Cells group into tissues. Tissues form organs. Organs work together as systems. And all systems together create you, the organism.",
+  caption:"Atom → Molecule → Cell → Tissue → Organ → System → Organism",
+  dur:14000,
+  svg:`
+  <svg viewBox="0 0 800 450">
+    ${["Atom","Molecule","Cell","Tissue","Organ","System","Organism"].map((t,i)=>{
+      const x = 60 + i*112;
+      const delay = (0.3 + i*1.6).toFixed(2);
+      const colors=["#7c9eff","#c792ea","#35d9c0","#ffb454","#ff6b6b","#7ee8d8","#f2c94c"];
+      return `<g class="rise" style="animation-delay:${delay}s">
+        <circle cx="${x}" cy="220" r="30" fill="none" stroke="${colors[i]}" stroke-width="2.5"/>
+        <circle cx="${x}" cy="220" r="6" fill="${colors[i]}" class="pulse-loop"/>
+        <text x="${x}" y="270" text-anchor="middle" font-family="Inter" font-size="13" fill="#eaf0f6">${t}</text>
+        ${i<6 ? `<path d="M${x+34} 220 L${x+80} 220" stroke="#2a3346" stroke-width="2" marker-end="url(#arrow)"/>` : ""}
+      </g>`;
+    }).join("")}
+    <defs>
+      <marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 Z" fill="#2a3346"/>
+      </marker>
+    </defs>
+  </svg>`
+},
+{
+  key:"cell", eyebrow:"Cellular Level", title:"Inside a Cell",
+  narrate:"Every cell is covered by a plasma membrane, a flexible barrier controlling what enters and exits. At its center sits the nucleus, the control room holding D N A. Mitochondria act as powerhouses, generating energy. The endoplasmic reticulum and Golgi apparatus package and ship proteins. And ribosomes are tiny factories building those proteins.",
+  caption:"Membrane · Nucleus · Mitochondria · ER · Golgi · Ribosomes",
+  dur:19000,
+  svg:`
+  <svg viewBox="0 0 800 450">
+    <ellipse cx="400" cy="230" rx="290" ry="180" fill="rgba(53,217,192,.05)" stroke="#35d9c0" stroke-width="3" class="grow glow-pop" style="color:#35d9c0; transform-origin:400px 230px; animation-delay:.1s"/>
+    <ellipse cx="330" cy="210" rx="80" ry="66" fill="#ffb454" opacity=".9" class="grow glow-pop" style="color:#ffb454; transform-origin:330px 210px; animation-delay:2.2s"/>
+    <text x="330" y="216" text-anchor="middle" font-family="Space Grotesk" font-size="12" font-weight="700" fill="#1a1206" class="fade" style="animation-delay:2.6s">NUCLEUS</text>
+
+    <g class="fade" style="animation-delay:5s">
+      <ellipse cx="500" cy="150" rx="34" ry="18" fill="#ff6b6b" class="glow-pop" style="color:#ff6b6b"/>
+      <ellipse cx="540" cy="280" rx="30" ry="16" fill="#ff6b6b" class="glow-pop" style="color:#ff6b6b"/>
+      <text x="520" y="215" text-anchor="middle" font-family="Inter" font-size="11" fill="#ff6b6b">Mitochondria</text>
+    </g>
+
+    <g class="fade" style="animation-delay:9s">
+      <path d="M220 300 q30 -30 60 0 q30 -30 60 0 q30 -30 60 0" fill="none" stroke="#7c9eff" stroke-width="4" class="glow-pop" style="color:#7c9eff"/>
+      <text x="280" y="335" text-anchor="middle" font-family="Inter" font-size="11" fill="#7c9eff">Endoplasmic Reticulum</text>
+    </g>
+
+    <g class="fade" style="animation-delay:12.5s">
+      <path d="M560 340 q40 -10 40 -25 M555 355 q42 -8 45 -25 M550 370 q44 -8 48 -25" fill="none" stroke="#c792ea" stroke-width="3.5" class="glow-pop" style="color:#c792ea"/>
+      <text x="600" y="395" text-anchor="middle" font-family="Inter" font-size="11" fill="#c792ea">Golgi Apparatus</text>
+    </g>
+
+    <g class="fade" style="animation-delay:16s">
+      ${[...Array(10)].map((_,i)=>`<circle cx="${230+ (i%5)*20}" cy="${160+Math.floor(i/5)*16}" r="3.2" fill="#e8edf2" class="pulse-loop" style="animation-delay:${i*0.1}s"/>`).join("")}
+      <text x="270" y="140" text-anchor="middle" font-family="Inter" font-size="11" fill="#e8edf2">Ribosomes</text>
+    </g>
+  </svg>`
+},
+{
+  key:"transport", eyebrow:"Cell Physiology", title:"Crossing the Membrane",
+  narrate:"Small molecules move freely by simple diffusion, from high to low concentration. Larger molecules like glucose need help, facilitated diffusion through channel proteins. Active transport pumps ions against their gradient, using energy from ATP. And large particles are engulfed whole, through endocytosis, or released through exocytosis.",
+  caption:"Diffusion · Facilitated Diffusion · Active Transport · Endo/Exocytosis",
+  dur:18000,
+  svg:`
+  <svg viewBox="0 0 800 450">
+    <rect x="0" y="200" width="800" height="18" fill="#35d9c0" opacity=".5"/>
+    <text x="400" y="195" text-anchor="middle" font-family="Inter" font-size="11" fill="#8a97a8">CELL MEMBRANE</text>
+
+    <g class="fade" style="animation-delay:.3s">
+      ${[...Array(5)].map((_,i)=>`<circle cx="${60+i*22}" cy="130" r="5" fill="#7ee8d8">
+        <animate attributeName="cy" values="130;230" dur="2.4s" begin="${i*0.3}s" repeatCount="indefinite"/>
+      </circle>`).join("")}
+      <text x="120" y="110" text-anchor="middle" font-family="Inter" font-size="11" fill="#7ee8d8">Simple Diffusion</text>
+    </g>
+
+    <g class="fade" style="animation-delay:5s">
+      <rect x="270" y="196" width="16" height="26" rx="4" fill="#ffb454"/>
+      <circle cx="278" cy="140" r="6" fill="#f2c94c">
+        <animate attributeName="cy" values="140;230" dur="1.8s" begin="5.2s;9s;12.8s" repeatCount="indefinite"/>
+      </circle>
+      <text x="278" y="120" text-anchor="middle" font-family="Inter" font-size="11" fill="#f2c94c">Facilitated Diffusion</text>
+    </g>
+
+    <g class="fade" style="animation-delay:9.5s">
+      <rect x="460" y="192" width="18" height="34" rx="5" fill="#ff6b6b"/>
+      <circle cx="469" cy="260" r="6" fill="#ff9b9b">
+        <animate attributeName="cy" values="260;180;260" dur="2.6s" begin="9.7s" repeatCount="indefinite"/>
+      </circle>
+      <text x="469" y="270" text-anchor="middle" font-family="Inter" font-size="11" fill="#ff9b9b" style="transform:translateY(20px)">Active Transport (ATP)</text>
+    </g>
+
+    <g class="fade" style="animation-delay:14s">
+      <circle cx="640" cy="150" r="14" fill="none" stroke="#c792ea" stroke-width="3">
+        <animate attributeName="cy" values="150;205" dur="2.2s" begin="14.2s" repeatCount="indefinite"/>
+      </circle>
+      <text x="640" y="120" text-anchor="middle" font-family="Inter" font-size="11" fill="#c792ea">Endocytosis</text>
+      <circle cx="720" cy="250" r="10" fill="#c792ea" opacity="0">
+        <animate attributeName="opacity" values="0;1;0" dur="2.2s" begin="14.2s" repeatCount="indefinite"/>
+        <animate attributeName="cy" values="205;270" dur="2.2s" begin="14.2s" repeatCount="indefinite"/>
+      </circle>
+      <text x="720" y="300" text-anchor="middle" font-family="Inter" font-size="11" fill="#c792ea">Exocytosis</text>
+    </g>
+  </svg>`
+},
+{
+  key:"division", eyebrow:"Cell Cycle", title:"Mitosis — One Cell Becomes Two",
+  narrate:"Before dividing, the cell copies its chromosomes. In prophase, they condense and become visible. In metaphase, they line up at the center. In anaphase, sister chromatids are pulled to opposite poles. In telophase, two new nuclei form. Finally the cytoplasm splits, creating two identical daughter cells.",
+  caption:"Prophase → Metaphase → Anaphase → Telophase → 2 daughter cells",
+  dur:18000,
+  svg:`
+  <svg viewBox="0 0 800 450">
+    <g class="fade" style="animation-delay:.2s">
+      <circle cx="150" cy="220" r="80" fill="rgba(53,217,192,.08)" stroke="#35d9c0" stroke-width="2.5"/>
+      <path d="M140 200 l20 40 M160 200 l-20 40" stroke="#ffb454" stroke-width="4" stroke-linecap="round"/>
+      <text x="150" y="330" text-anchor="middle" font-family="Inter" font-size="12" fill="#8a97a8">Prophase</text>
+    </g>
+    <g class="fade" style="animation-delay:4.2s">
+      <circle cx="330" cy="220" r="80" fill="rgba(53,217,192,.08)" stroke="#35d9c0" stroke-width="2.5"/>
+      <line x1="330" y1="180" x2="330" y2="260" stroke="#3a4558" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <path d="M320 205 l20 30 M340 205 l-20 30" stroke="#ffb454" stroke-width="4" stroke-linecap="round"/>
+      <text x="330" y="330" text-anchor="middle" font-family="Inter" font-size="12" fill="#8a97a8">Metaphase</text>
+    </g>
+    <g class="fade" style="animation-delay:8.2s">
+      <circle cx="510" cy="220" r="80" fill="rgba(53,217,192,.08)" stroke="#35d9c0" stroke-width="2.5"/>
+      <path d="M485 200 l10 30" stroke="#ffb454" stroke-width="4" stroke-linecap="round"/>
+      <path d="M535 200 l-10 30" stroke="#ffb454" stroke-width="4" stroke-linecap="round"/>
+      <path d="M485 240 l10 -10" stroke="#ffb454" stroke-width="4" stroke-linecap="round"/>
+      <path d="M535 240 l-10 -10" stroke="#ffb454" stroke-width="4" stroke-linecap="round"/>
+      <text x="510" y="330" text-anchor="middle" font-family="Inter" font-size="12" fill="#8a97a8">Anaphase</text>
+    </g>
+    <g class="fade" style="animation-delay:12.5s">
+      <ellipse cx="670" cy="220" rx="60" ry="80" fill="rgba(53,217,192,.08)" stroke="#35d9c0" stroke-width="2.5"/>
+      <circle cx="645" cy="220" r="18" fill="#ffb454" opacity=".85"/>
+      <circle cx="695" cy="220" r="18" fill="#ffb454" opacity=".85"/>
+      <line x1="670" y1="150" x2="670" y2="290" stroke="#35d9c0" stroke-width="2" stroke-dasharray="4 4" class="pulse-loop"/>
+      <text x="670" y="330" text-anchor="middle" font-family="Inter" font-size="12" fill="#8a97a8">Telophase → Cytokinesis</text>
+    </g>
+  </svg>`
+},
+{
+  key:"signaling", eyebrow:"Cell Communication", title:"How Cells Talk to Each Other",
+  narrate:"Cells communicate in different ways. Contact dependent signaling needs direct touch between cells. Paracrine signaling sends messages to nearby neighbors. Synaptic signaling passes messages across a nerve synapse. And endocrine signaling releases hormones into the blood, reaching distant targets.",
+  caption:"Contact-dependent · Paracrine · Synaptic · Endocrine",
+  dur:17000,
+  svg:`
+  <svg viewBox="0 0 800 450">
+    <g class="fade" style="animation-delay:.2s">
+      <circle cx="110" cy="150" r="34" fill="rgba(53,217,192,.15)" stroke="#35d9c0" stroke-width="2"/>
+      <circle cx="178" cy="150" r="34" fill="rgba(53,217,192,.15)" stroke="#35d9c0" stroke-width="2"/>
+      <circle cx="144" cy="150" r="5" fill="#ffb454" class="pulse-loop"/>
+      <text x="144" y="205" text-anchor="middle" font-family="Inter" font-size="11" fill="#8a97a8">Contact-Dependent</text>
+    </g>
+    <g class="fade" style="animation-delay:4.5s">
+      <circle cx="370" cy="150" r="26" fill="rgba(53,217,192,.15)" stroke="#35d9c0" stroke-width="2"/>
+      <circle cx="440" cy="120" r="18" fill="rgba(53,217,192,.1)" stroke="#35d9c0" stroke-width="1.5"/>
+      <circle cx="450" cy="180" r="18" fill="rgba(53,217,192,.1)" stroke="#35d9c0" stroke-width="1.5"/>
+      <circle cx="380" cy="150" r="4" fill="#c792ea">
+        <animate attributeName="cx" values="380;440" dur="1.6s" begin="4.7s;6.3s;7.9s" repeatCount="indefinite"/>
+        <animate attributeName="cy" values="150;120" dur="1.6s" begin="4.7s;6.3s;7.9s" repeatCount="indefinite"/>
+      </circle>
+      <text x="410" y="205" text-anchor="middle" font-family="Inter" font-size="11" fill="#8a97a8">Paracrine</text>
+    </g>
+    <g class="fade" style="animation-delay:9s">
+      <circle cx="580" cy="130" r="20" fill="rgba(255,107,107,.15)" stroke="#ff6b6b" stroke-width="2"/>
+      <rect x="600" y="122" width="60" height="4" fill="#3a4558"/>
+      <circle cx="675" cy="124" r="16" fill="rgba(255,107,107,.15)" stroke="#ff6b6b" stroke-width="2"/>
+      <circle cx="605" cy="124" r="3.5" fill="#ff9b9b">
+        <animate attributeName="cx" values="605;655" dur="1.2s" begin="9.2s;10.6s;12s" repeatCount="indefinite"/>
+      </circle>
+      <text x="630" y="175" text-anchor="middle" font-family="Inter" font-size="11" fill="#8a97a8">Synaptic</text>
+    </g>
+    <g class="fade" style="animation-delay:13s">
+      <circle cx="200" cy="330" r="20" fill="rgba(247,201,79,.15)" stroke="#f2c94c" stroke-width="2"/>
+      <path d="M230 330 C 400 300, 500 360, 620 330" fill="none" stroke="#3a4558" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="600" cy="330" r="18" fill="rgba(247,201,79,.12)" stroke="#f2c94c" stroke-width="2"/>
+      <circle cx="240" cy="326" r="4" fill="#f2c94c">
+        <animateMotion path="M0 0 C 170 -30, 270 30, 390 0" dur="2.4s" begin="13.2s" repeatCount="indefinite"/>
+      </circle>
+      <text x="410" y="380" text-anchor="middle" font-family="Inter" font-size="11" fill="#8a97a8">Endocrine (via bloodstream)</text>
+    </g>
+  </svg>`
+},
+{
+  key:"tissue", eyebrow:"Tissue Level", title:"Four Basic Tissues",
+  narrate:"All body structures are built from four tissue types. Epithelial tissue covers and lines surfaces. Connective tissue supports and binds, from bone to blood. Muscular tissue contracts to create movement. And nervous tissue carries electrical signals for communication and control.",
+  caption:"Epithelial · Connective · Muscular · Nervous",
+  dur:17000,
+  svg:`
+  <svg viewBox="0 0 800 450">
+    <g class="rise" style="animation-delay:.2s">
+      ${[...Array(6)].map((_,i)=>`<rect x="${70+i*40}" y="90" width="34" height="34" rx="4" fill="rgba(53,217,192,.18)" stroke="#35d9c0" stroke-width="1.5"/>`).join("")}
+      <text x="180" y="150" text-anchor="middle" font-family="Inter" font-size="12" fill="#8a97a8">Epithelial Tissue</text>
+    </g>
+    <g class="rise" style="animation-delay:4.5s">
+      <path d="M470 90 q30 20 0 40 q-30 20 0 40 q30 20 0 40" fill="none" stroke="#ffb454" stroke-width="3"/>
+      <circle cx="500" cy="110" r="6" fill="#ffb454" opacity=".7"/>
+      <circle cx="440" cy="160" r="6" fill="#ffb454" opacity=".7"/>
+      <circle cx="500" cy="200" r="6" fill="#ffb454" opacity=".7"/>
+      <text x="470" y="230" text-anchor="middle" font-family="Inter" font-size="12" fill="#8a97a8">Connective Tissue</text>
+    </g>
+    <g class="rise" style="animation-delay:9s">
+      <g class="pulse-loop">
+        <rect x="620" y="100" width="120" height="20" rx="10" fill="#ff6b6b"/>
+      </g>
+      <text x="680" y="150" text-anchor="middle" font-family="Inter" font-size="12" fill="#8a97a8">Muscular Tissue</text>
+    </g>
+    <g class="rise" style="animation-delay:13s">
+      <circle cx="220" cy="330" r="22" fill="rgba(124,158,255,.2)" stroke="#7c9eff" stroke-width="2"/>
+      <path d="M242 330 q60 0 90 0" stroke="#7c9eff" stroke-width="2.5" fill="none"/>
+      <circle cx="332" cy="330" r="4" fill="#7c9eff" class="pulse-loop"/>
+      <path d="M200 315 l-20 -15 M200 345 l-20 15 M205 312 l-10 -22" stroke="#7c9eff" stroke-width="2"/>
+      <text x="260" y="385" text-anchor="middle" font-family="Inter" font-size="12" fill="#8a97a8">Nervous Tissue (Neuron)</text>
+    </g>
+  </svg>`
+},
+{
+  key:"outro", eyebrow:"Recap", title:"From Atoms to You",
+  narrate:"From atoms to organism, from a single cell to complex tissues, that's the foundation of human anatomy and physiology. Review the notes for full detail, and good luck with your exam preparation.",
+  caption:"Atoms → Cell → Tissue → Organ → System → You. All the best!",
+  dur:11000,
+  svg:`
+  <svg viewBox="0 0 800 450">
+    <circle cx="400" cy="220" r="150" fill="rgba(53,217,192,.06)" class="fade"/>
+    <text x="400" y="200" text-anchor="middle" font-family="Space Grotesk" font-size="26" font-weight="700" fill="#35d9c0" class="rise" style="animation-delay:.3s">All the Best!</text>
+    <text x="400" y="240" text-anchor="middle" font-family="Inter" font-size="14" fill="#8a97a8" class="rise" style="animation-delay:.9s">BP101T · Unit 1 Complete</text>
+    <g class="fade" style="animation-delay:1.6s">
+      <circle cx="300" cy="300" r="5" fill="#ff6b6b" class="pulse-loop"/>
+      <circle cx="340" cy="300" r="5" fill="#ffb454" class="pulse-loop" style="animation-delay:.3s"/>
+      <circle cx="380" cy="300" r="5" fill="#7c9eff" class="pulse-loop" style="animation-delay:.6s"/>
+      <circle cx="420" cy="300" r="5" fill="#c792ea" class="pulse-loop" style="animation-delay:.9s"/>
+      <circle cx="460" cy="300" r="5" fill="#35d9c0" class="pulse-loop" style="animation-delay:1.2s"/>
+      <circle cx="500" cy="300" r="5" fill="#f2c94c" class="pulse-loop" style="animation-delay:1.5s"/>
+    </g>
+  </svg>`
+}
+];
+
+/* ---------------- Player Logic ---------------- */
+const stage = document.getElementById('stage');
+const sceneTitle = document.getElementById('sceneTitle');
+const sceneEyebrow = document.getElementById('sceneEyebrow');
+const captionText = document.getElementById('captionText');
+const dotsWrap = document.getElementById('dots');
+const progressFill = document.getElementById('progressFill');
+const sceneLabel = document.getElementById('sceneLabel');
+const sceneName = document.getElementById('sceneName');
+const pauseIcon = document.getElementById('pauseIcon');
+const muteIcon = document.getElementById('muteIcon');
+const startOverlay = document.getElementById('startOverlay');
+
+let current = 0;
+let playing = false;
+let muted = false;
+let progressTimer = null;
+let progressStart = 0;
+let progressDur = 0;
+let utterance = null;
+
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.id = 'dot'+i;
+  dotsWrap.appendChild(d);
+});
+
+function updateDots(){
+  scenes.forEach((s,i)=>{
+    const d = document.getElementById('dot'+i);
+    d.className = i===current ? 'on' : (i<current ? 'done' : '');
+  });
+}
+
+function renderScene(i){
+  const s = scenes[i];
+  stage.innerHTML = s.svg;
+  sceneTitle.style.animation='none'; void sceneTitle.offsetWidth; sceneTitle.style.animation=null;
+  sceneTitle.textContent = s.title;
+  sceneEyebrow.textContent = s.eyebrow;
+  captionText.textContent = s.caption;
+  sceneLabel.textContent = `Scene ${i+1} / ${scenes.length}`;
+  sceneName.textContent = s.key.charAt(0).toUpperCase()+s.key.slice(1);
+  updateDots();
+}
+
+function speak(text, onEnd, fallbackDur){
+  if(muted || !('speechSynthesis' in window)){
+    progressStart = Date.now(); progressDur = fallbackDur;
+    progressTimer = setTimeout(onEnd, fallbackDur);
+    return;
+  }
+  window.speechSynthesis.cancel();
+  utterance = new SpeechSynthesisUtterance(text);
+  utterance.rate = 0.95;
+  utterance.pitch = 1.0;
+  const voices = window.speechSynthesis.getVoices();
+  const enVoice = voices.find(v=>/en-IN|en-GB|en-US/.test(v.lang));
+  if(enVoice) utterance.voice = enVoice;
+  utterance.onend = onEnd;
+  utterance.onerror = onEnd;
+  progressStart = Date.now(); progressDur = fallbackDur;
+  progressTimer = setTimeout(()=>{}, 0);
+  window.speechSynthesis.speak(utterance);
+}
+
+function animateProgress(){
+  progressFill.style.width='0%';
+  const start = Date.now();
+  const dur = scenes[current].dur;
+  function step(){
+    if(!playing) return;
+    const elapsed = Date.now()-start;
+    const pct = Math.min(100, (elapsed/dur)*100);
+    progressFill.style.width = pct+'%';
+    if(pct<100 && playing) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function playCurrent(){
+  renderScene(current);
+  animateProgress();
+  speak(scenes[current].narrate, ()=>{
+    if(playing) goNext(true);
+  }, scenes[current].dur);
+}
+
+function goNext(auto){
+  if(current < scenes.length-1){
+    current++;
+    if(playing) playCurrent(); else renderScene(current);
+  } else if(auto){
+    playing = false;
+    pauseIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+  }
+}
+function goPrev(){
+  if(current>0){
+    current--;
+    clearTimeout(progressTimer);
+    if(playing) playCurrent(); else renderScene(current);
+  }
+}
+
+document.getElementById('nextBtn').onclick = ()=>{ window.speechSynthesis.cancel(); clearTimeout(progressTimer); goNext(false); };
+document.getElementById('prevBtn').onclick = ()=>{ window.speechSynthesis.cancel(); clearTimeout(progressTimer); goPrev(); };
+
+document.getElementById('pauseBtn').onclick = ()=>{
+  playing = !playing;
+  if(playing){
+    pauseIcon.innerHTML = '<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>';
+    if(window.speechSynthesis.paused){ window.speechSynthesis.resume(); animateProgress(); }
+    else { playCurrent(); }
+  } else {
+    pauseIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+    window.speechSynthesis.pause();
+  }
+};
+
+document.getElementById('muteBtn').onclick = ()=>{
+  muted = !muted;
+  muteIcon.style.opacity = muted ? '0.4' : '1';
+  if(muted){ window.speechSynthesis.cancel(); }
+};
+
+document.getElementById('playBtn').onclick = ()=>{
+  startOverlay.style.display='none';
+  playing = true;
+  playCurrent();
+};
+
+renderScene(0);
+</script>
+</body>
+</html>
